@@ -5,7 +5,7 @@
   "launcher.vbs",
   "icon.ico"
  ],
- "extensionVersion": "3.5.0",
+ "extensionVersion": "3.5.1",
  "extensionBase": "https://smishra724.github.io/gst-desk/extension/",
  "extensionFiles": [
   "README.txt",
@@ -44,5 +44,5 @@
   "work.js",
   "xlsx.js"
  ],
- "notes": "3.5.0: Zoho Books link for CA Desk bookkeeping (invoices, credit notes, payments \u2192 Tally)"
+ "notes": "3.5.1: CA Desk client link opens Tally & GST work for that client and month"
 }

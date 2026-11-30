@@ -42,7 +42,8 @@
     const s = (await chrome.storage.local.get(SETTINGS))[SETTINGS] || {};
     st.port = s.port || 9000;
     st.tolerance = s.tolerance ?? 1;
-    if (s.clientId && App.profiles.some(p => p.id === s.clientId)) st.clientId = s.clientId;
+    if (st.wantClient) { st.clientId = st.wantClient; st.wantClient = ''; }
+    else if (s.clientId && App.profiles.some(p => p.id === s.clientId)) st.clientId = s.clientId;
     else if (App.profiles[0]) st.clientId = App.profiles[0].id;
     const c = client(); st.company = (c && c.tally.company) || '';
   }
@@ -438,4 +439,11 @@
   });
   // CA Desk opened this tab for one month's return (e.g. GSTR-1 for Oct 2026)
   document.addEventListener('gstf-work-month', (e) => { if (/^\d{4}-\d{2}$/.test(e.detail || '')) { st.from = st.to = e.detail; st.docs = null; st.gstr1 = null; st.threeB = null; st.status = ''; if (ready) render(); } });
+  // CA Desk opened this tab for one client's return: choose that client (and its Tally company) and the month
+  document.addEventListener('gstf-work-client', (e) => {
+    const d = e.detail || {}, p = App.profiles.find(x => (x.gstin || '').toUpperCase() === d.gstin);
+    if (!p) { App.toast(`${d.gstin} is not in GST Desk yet – send it from CA Desk (Masters).`); return; }
+    if (!ready) { st.wantClient = p.id; return; }   // applied when the tab finishes loading its settings
+    st.clientId = p.id; st.company = (p.tally && p.tally.company) || ''; saveSettings(); render();
+  });
 })();

@@ -1160,11 +1160,14 @@
     await vaultButton();
     if ((await GSTVault.state()) === 'locked' && profiles.some(p => p.portal && p.portal.passwordEnc)) vaultDialog('unlock');   // ask once, with "remember"
     const v = (location.hash || '').slice(1);
-    const wm = /^work=(\d{4}-\d{2})$/.exec(v);   // from CA Desk: a pending GST return → Tally & GST work for that month
+    const hp = new URLSearchParams(v.includes('=') ? v : '');
+    const wm = /^\d{4}-\d{2}$/.test(hp.get('work') || '') ? hp.get('work') : '';   // from CA Desk: a pending GST return → Tally & GST work (for one client, one month)
+    const wg = (hp.get('gstin') || '').toUpperCase();
     showView(['downloads', 'work'].includes(v) || wm ? (wm ? 'work' : v) : 'clients');
-    if (wm) document.dispatchEvent(new CustomEvent('gstf-work-month', { detail: wm[1] }));
+    if (wm) document.dispatchEvent(new CustomEvent('gstf-work-month', { detail: wm, }));
+    if (wm && wg) document.dispatchEvent(new CustomEvent('gstf-work-client', { detail: { gstin: wg, month: wm } }));
     if (v === 'clients-new') createProfile();
-    if (v.startsWith('gstin=')) { const p = profiles.find(x => x.gstin === decodeURIComponent(v.slice(6)).toUpperCase()); if (p) { currentId = p.id; renderList(); renderEditor(); } }
+    if (wg) { const p = profiles.find(x => x.gstin === wg); if (p) { currentId = p.id; if (!wm) { renderList(); renderEditor(); } } }
     const pending = (await chrome.storage.local.get('gstf_import_result')).gstf_import_result;
     if (pending) applyImport(pending);
   })();

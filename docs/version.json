@@ -1,6 +1,6 @@
 {
-  "version": "3.5.0",
+  "version": "3.5.1",
   "zip": "gst-desk.zip",
-  "notes": "3.5.0: Zoho Books link for CA Desk bookkeeping (invoices, credit notes, payments \u2192 Tally)",
+  "notes": "3.5.1: CA Desk client link opens Tally & GST work for that client and month",
   "storeUrl": ""
 }
