@@ -250,7 +250,9 @@
     if (it.loginShownAt && Date.now() - it.loginShownAt < 4000) return;
     const user = document.querySelector('input#username, input[name=username], input[name=user_name], input[autocomplete=username]') ||
       Array.from(document.querySelectorAll('input[type=text]')).find(i => visible(i) && /user/i.test(i.id + i.name + i.placeholder));
-    const pass = document.querySelector('input[type=password]');
+    // the login page also has a hidden password box (name=user_pass, no id) – use the visible one
+    const passBox = () => document.querySelector('input#user_pass[type=password]') && visible(document.querySelector('input#user_pass[type=password]')) ? document.querySelector('input#user_pass[type=password]') : Array.from(document.querySelectorAll('input[type=password]')).find(visible);
+    const pass = passBox();
     if (!user || !pass) return;
     watchTyped(user, pass, it.clientId);
     const cred = await send({ type: 'get-login', clientId: it.clientId });
@@ -261,7 +263,7 @@
     if (cred.username && user.value !== cred.username) setVal(user, cred.username);
     if (cred.password) {
       await sleep(250);   // the portal checks the username first (and shows the CAPTCHA) – then the password goes in
-      const pw = () => document.querySelector('input[type=password]') || pass;
+      const pw = () => passBox() || pass;
       if (pw().value !== cred.password) setVal(pw(), cred.password);
       // the portal sometimes redraws the form; put it back if it was cleared
       setTimeout(() => { const el = pw(); if (el && !el.value) setVal(el, cred.password); }, 1500);

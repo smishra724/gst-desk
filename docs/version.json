@@ -1,6 +1,6 @@
 {
-  "version": "3.6.0",
+  "version": "3.6.1",
   "zip": "gst-desk.zip",
-  "notes": "GSTR-9 & 9C: every table prepared from Tally + portal auto-drafted JSON, editable, checks, GSTR-9 JSON + Excel. Download returns: GST password now typed even when it arrived while passwords were locked.",
+  "notes": "Download returns: GST password now typed into the visible password box (the login page has a hidden one).",
   "storeUrl": ""
 }
