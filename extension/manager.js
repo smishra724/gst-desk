@@ -936,6 +936,8 @@
 
   $('#btn-new').addEventListener('click', createProfile);
 
+  { const v = $('#app-ver'); if (v) { v.textContent = 'v' + chrome.runtime.getManifest().version; v.title = 'GST Desk / CA Desk Suite version – Check for updates to get the latest'; } }
+
   /* ---------- the blue GST Desk icon: quick menu ---------- */
   (function homeMenu() {
     const btn = $('#btn-home'), menu = $('#home-menu');

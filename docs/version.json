@@ -1,6 +1,6 @@
 {
-  "version": "3.6.1",
+  "version": "3.6.2",
   "zip": "gst-desk.zip",
-  "notes": "Download returns: GST password now typed into the visible password box (the login page has a hidden one).",
+  "notes": "Version number shown next to the GST Desk name.",
   "storeUrl": ""
 }

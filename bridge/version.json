@@ -5,7 +5,7 @@
   "launcher.vbs",
   "icon.ico"
  ],
- "extensionVersion": "3.6.1",
+ "extensionVersion": "3.6.2",
  "extensionBase": "https://smishra724.github.io/gst-desk/extension/",
  "extensionFiles": [
   "README.txt",
@@ -45,5 +45,5 @@
   "work.js",
   "xlsx.js"
  ],
- "notes": "Download returns: GST password now typed into the visible password box (the login page has a hidden one)."
+ "notes": "Version number shown next to the GST Desk name."
 }
