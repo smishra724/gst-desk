@@ -443,7 +443,7 @@
     const t4 = { b2c: z5(), b2b: z5(), exp_wp: z5(), sez_wp: z5(), deemed: z5(), at: z5(), rcm: z5(), cn: z5(), dn: z5() };
     const t5 = { exp_wop: z5(), sez_wop: z5(), rcm: z5(), exempt: z5(), nil: z5(), nongst: z5(), cn: z5(), dn: z5() };
     const t6 = { inputs: z5(), rcmUnreg: z5(), rcmReg: z5(), imports: z5() };
-    const monthly = {}, rates = {};
+    const monthly = {}, rates = {}, rcmRates = {};
     for (const d of L) {
       const m = (d.date || '').slice(0, 7), M = monthly[m] ||= { sales: z5(), credit: z5(), purchase: z5(), debit: z5(), rcm: z5() };
       const tax = taxOf(d) + d.cess;
@@ -459,7 +459,7 @@
       } else if (d.kind === 'purchase' || d.kind === 'debit') {
         const s = d.kind === 'debit' ? -1 : 1;
         add5(M[d.kind], d);
-        if (d.rcm) { add5(t4.rcm, d, s); add5(d.gstin ? t6.rcmReg : t6.rcmUnreg, d, s); add5(M.rcm, d, s); }
+        if (d.rcm) { add5(t4.rcm, d, s); add5(d.gstin ? t6.rcmReg : t6.rcmUnreg, d, s); add5(M.rcm, d, s); const k = snap(d.txval ? (taxOf(d) / d.txval * 100) : 0) + '%'; add5(rcmRates[k] ||= z5(), d, s); }
         else if (d.export) add5(t6.imports, d, s);
         else add5(t6.inputs, d, s);
       }
@@ -486,7 +486,7 @@
     const booksTurnover = r2(t4N.txval - t4.rcm.txval + t5N.txval);
     const fsT = fsTurnover === '' || fsTurnover == null || isNaN(+fsTurnover) ? booksTurnover : +fsTurnover;
     const fsI = fsItc === '' || fsItc == null || isNaN(+fsItc) ? r2(t6Books.igst + t6Books.cgst + t6Books.sgst + t6Books.cess) : +fsItc;
-    return { gstin, fy, t4, t5, t6, t4N, t5N, turnover, t6Books, t8A, t8B, t8D, out9, r1: r1s, monthly, rates, hsnOut: hsn(['sales', 'credit']), hsnIn: hsn(['purchase', 'debit']),
+    return { gstin, fy, t4, t5, t6, t4N, t5N, turnover, t6Books, t8A, t8B, t8D, out9, r1: r1s, monthly, rates, rcmRates, hsnOut: hsn(['sales', 'credit']), hsnIn: hsn(['purchase', 'debit']),
       c9: { fsTurnover: fsT, gstr9Turnover: turnover, diff: r2(fsT - turnover), fsItc: fsI, gstr9Itc: r2(t6Books.igst + t6Books.cgst + t6Books.sgst + t6Books.cess), itcDiff: r2(fsI - (t6Books.igst + t6Books.cgst + t6Books.sgst + t6Books.cess)) } };
   }
 

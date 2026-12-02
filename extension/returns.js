@@ -259,7 +259,14 @@
       el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); el.dispatchEvent(new Event('blur', { bubbles: true }));
     };
     if (cred.username && user.value !== cred.username) setVal(user, cred.username);
-    if (cred.password && pass.value !== cred.password) setVal(pass, cred.password);
+    if (cred.password) {
+      await sleep(250);   // the portal checks the username first (and shows the CAPTCHA) – then the password goes in
+      const pw = () => document.querySelector('input[type=password]') || pass;
+      if (pw().value !== cred.password) setVal(pw(), cred.password);
+      // the portal sometimes redraws the form; put it back if it was cleared
+      setTimeout(() => { const el = pw(); if (el && !el.value) setVal(el, cred.password); }, 1500);
+      setTimeout(() => { const el = pw(); if (el && !el.value) setVal(el, cred.password); }, 4000);
+    }
     const cap = document.querySelector('input#captcha, input[name=captcha], input[id*=captcha i], input[name*=captcha i], input[placeholder*=character i]');
     it.loginShownAt = Date.now();
     it.status = 'login';

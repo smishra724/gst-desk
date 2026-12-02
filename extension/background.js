@@ -43,10 +43,12 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       const r = await chrome.storage.local.get(K.profiles);
       const p = (r[K.profiles] || []).find(x => x.id === msg.clientId);
       if (!p) return reply({ error: 'Client not found' });
+      await saveHeldPasswords();
+      const held = ((await chrome.storage.session.get('gstf_heldpw')).gstf_heldpw || {})[p.id] || '';
       let password = '';
       try { password = await self.GSTVault.decrypt(p.portal && p.portal.passwordEnc); }
-      catch (e) { return reply({ username: (p.portal && p.portal.username) || '', error: 'locked' }); }
-      return reply({ username: (p.portal && p.portal.username) || '', password });
+      catch (e) { if (held) return reply({ username: (p.portal && p.portal.username) || '', password: held }); return reply({ username: (p.portal && p.portal.username) || '', error: 'locked' }); }
+      return reply({ username: (p.portal && p.portal.username) || '', password: password || held });
     }
     // A password typed on the GST login page is remembered for this client once the login works.
     if (msg.type === 'login-typed' || msg.type === 'login-ok') {
@@ -164,6 +166,17 @@ function constitutionKey(t) {
   if (/partner/.test(t)) return 'partnership';
   return 'proprietorship';
 }
+// Passwords received while locked are encrypted and saved as soon as the saved passwords are unlocked again.
+async function saveHeldPasswords() {
+  const h = (await chrome.storage.session.get('gstf_heldpw')).gstf_heldpw;
+  if (!h || !Object.keys(h).length || (await self.GSTVault.state()) !== 'unlocked') return;
+  const r = await chrome.storage.local.get(K.profiles);
+  const list = r[K.profiles] || [];
+  for (const p of list) if (h[p.id]) { p.portal = p.portal || { username: '', passwordEnc: null }; p.portal.passwordEnc = await self.GSTVault.encrypt(h[p.id]); p.portal.changedAt = new Date().toISOString(); }
+  await chrome.storage.local.set({ [K.profiles]: list });
+  await chrome.storage.session.remove('gstf_heldpw');
+}
+chrome.storage.onChanged.addListener((ch, area) => { if (area === 'session' && ch.gstf_vault_key && ch.gstf_vault_key.newValue) saveHeldPasswords().catch(() => {}); });
 async function importClients(list, replacePasswords) {
   const r = await chrome.storage.local.get(K.profiles);
   const profiles = (r[K.profiles] || []).map(G.normalizeProfile);
@@ -171,6 +184,7 @@ async function importClients(list, replacePasswords) {
   const canEncrypt = (await self.GSTVault.state()) === 'unlocked';
   const out = { added: 0, updated: 0, unchanged: 0, passwords: 0, locked: 0, skipped: 0, ids: {} };
   let anyLinked = false;
+  const held = {};   // passwords that came while the saved passwords were locked: kept in memory (this Chrome session) until unlocked
   for (const c of list) {
     const gstin = String(c.gstin || '').toUpperCase().replace(/\s/g, '');
     if (!/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(gstin)) { out.skipped++; continue; }
@@ -193,7 +207,7 @@ async function importClients(list, replacePasswords) {
     let credChanged = false;
     if (c.username && (!p.portal.username || replacePasswords || caNewer) && p.portal.username !== String(c.username).trim()) { p.portal.username = String(c.username).trim(); credChanged = true; }
     if (c.password && (!p.portal.passwordEnc || replacePasswords || caNewer)) {
-      if (!canEncrypt) out.locked++;
+      if (!canEncrypt) { out.locked++; held[p.id] = String(c.password); }
       else {
         let cur = null; try { cur = await self.GSTVault.decrypt(p.portal.passwordEnc); } catch (_) { cur = null; }
         if (cur !== c.password) { p.portal.passwordEnc = await self.GSTVault.encrypt(String(c.password)); out.passwords++; credChanged = true; }
@@ -206,6 +220,7 @@ async function importClients(list, replacePasswords) {
     if (isNew || changed) p.updated = new Date().toISOString();
     out.ids[gstin] = p.id;
   }
+  if (Object.keys(held).length) { const h = (await chrome.storage.session.get('gstf_heldpw')).gstf_heldpw || {}; await chrome.storage.session.set({ gstf_heldpw: { ...h, ...held } }); }
   if (out.added || out.updated || out.passwords || anyLinked) await chrome.storage.local.set({ [K.profiles]: profiles });   // no write (and no "changed" ping) when nothing changed
   return out;
 }

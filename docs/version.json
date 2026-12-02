@@ -1,6 +1,6 @@
 {
-  "version": "3.5.1",
+  "version": "3.6.0",
   "zip": "gst-desk.zip",
-  "notes": "3.5.1: CA Desk client link opens Tally & GST work for that client and month",
+  "notes": "GSTR-9 & 9C: every table prepared from Tally + portal auto-drafted JSON, editable, checks, GSTR-9 JSON + Excel. Download returns: GST password now typed even when it arrived while passwords were locked.",
   "storeUrl": ""
 }

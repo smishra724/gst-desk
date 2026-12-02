@@ -306,3 +306,17 @@ table.tbl { border-collapse: collapse; width: 100%; font-size: 12.5px; }
 .home-ver { color: var(--muted, #667085); font-size: 12px; padding: 4px 10px 2px; }
 .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; background: #eef2f7; color: #475467; }
 .pill.ok { background: #e6f4ea; color: #1a7f37; }
+/* GSTR-9 / 9C editor */
+.g9tb { border: 1px solid var(--line); border-radius: 9px; margin: 8px 0; background: var(--panel); }
+.g9tb > summary { padding: 9px 12px; cursor: pointer; }
+.g9tb[open] > summary { border-bottom: 1px solid var(--line); }
+.g9tb .tbl-wrap { border: 0; border-radius: 0; }
+.g9btns { gap: 12px; padding: 6px 12px; }
+.g9t td.g9lab { white-space: normal; min-width: 260px; }
+.g9t input.g9in, .g9t input.g9h { width: 118px; text-align: right; padding: 4px 6px; font-variant-numeric: tabular-nums; }
+.g9t input.g9hs { width: 80px; text-align: left; } .g9t input.g9hd, .g9t input.g9desc { width: 220px; text-align: left; }
+.g9t input[readonly] { background: var(--bg); }
+.g9src { font-size: 11px; color: var(--ink-3, #888); margin-top: 2px; }
+.g9badge { display: inline-block; min-width: 18px; padding: 0 6px; border-radius: 9px; font-size: 11px; background: var(--bg); border: 1px solid var(--line-2); margin-left: 6px; }
+.g9badge.warn { background: #fff4d6; border-color: #f0c36d; } .g9badge.err { background: #fde2e1; border-color: #e88; }
+.g9chk { padding-left: 18px; } .g9chk li { margin: 5px 0; } .g9chk li.err b { color: #b42318; } .g9chk li.warn b { color: #9a6700; }

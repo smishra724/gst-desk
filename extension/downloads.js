@@ -133,7 +133,9 @@
     const old = (await chrome.storage.local.get(K.queue))[K.queue];
     if (old && (old.status === 'running' || old.status === 'paused') && !confirm('A queue is already in progress. Replace it?')) return;
     const chosen = App.profiles.filter(p => state.sel.has(p.id));
-    const noPw = chosen.filter(p => !p.portal.passwordEnc);
+    const held = (await chrome.storage.session.get('gstf_heldpw')).gstf_heldpw || {};
+    if ((await GSTVault.state()) === 'locked' && !(await App.ensureUnlocked())) return;   // so every saved password can be typed in on the portal
+    const noPw = App.profiles.filter(p => state.sel.has(p.id) && !p.portal.passwordEnc && !held[p.id]);
     if (noPw.length && !confirm(`${noPw.map(G.displayName).join(', ')} ${noPw.length > 1 ? 'have' : 'has'} no saved password yet – type it once on the GST login page and GST Desk saves it for next time. Continue?`)) return;
     if (chosen.some(p => p.portal.passwordEnc) && !(await App.ensureUnlocked())) return;
     if ((await GSTVault.state()) === 'none') await App.ensureUnlocked();   // so passwords typed on the portal can be saved

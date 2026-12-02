@@ -2,7 +2,7 @@
    GSTR-3B working and reconciliations with GSTR-2B / GSTR-1. */
 (function () {
   'use strict';
-  const G = window.GSTR, W = window.GSTWork, App = window.GSTApp;
+  const G = window.GSTR, W = window.GSTWork, App = window.GSTApp, A = window.GSTAnnual;
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const esc = App.esc;
@@ -14,7 +14,8 @@
     docs: null, status: '', error: '', companies: [],
     twoB: null, twoBFiles: [], r1: null, r1File: '',
     recon2b: null, reconR1: null, gstr1: null, tolerance: 1,
-    fy: '', r1y: [], r1yFiles: [], g9: null, fsT: '', fsI: ''
+    fy: '', r1y: [], r1yFiles: [], g9: null, fsT: '', fsI: '',
+    g9m: null, g9books: null, g9portal: null, g9pFile: '', g9tab: '9', g9open: new Set(['4'])
   };
   (function fyDefault() { const d = new Date(), y = d.getMonth() >= 3 ? d.getFullYear() - 1 : d.getFullYear() - 2; st.fy = `${y}-${String(y + 1).slice(2)}`; })();
   const fyRange = (fy) => { const y = +fy.slice(0, 4); return { from: `${y}-04`, to: `${y + 1}-03` }; };
@@ -164,32 +165,24 @@
   function g9Card() {
     const ys = []; const now = new Date(), last = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
     for (let y = last; y >= last - 5; y--) ys.push(`${y}-${String(y + 1).slice(2)}`);
-    const w = st.g9, inr0 = (a) => a ? inr(a.txval) : '–', tx = (a) => a ? inr(r2(a.igst + a.cgst + a.sgst + a.cess)) : '–';
-    const r2 = W.r2;
-    return `<section class="card"><header><h3>6 · GSTR-9 / 9C (annual return)</h3><span class="hint">whole year from Tally + portal returns</span></header><div class="body">
+    const w = st.g9, P = st.g9portal;
+    return `<section class="card"><header><h3>6 · GSTR-9 / 9C (annual return)</h3><span class="hint">prepare every table from Tally + the portal, check, download the JSON</span></header><div class="body">
       <div class="row" style="align-items:flex-end;gap:10px;flex-wrap:wrap">
         <div class="f"><label for="w-fy">Financial year</label><select id="w-fy">${ys.map(y => `<option${y === st.fy ? ' selected' : ''}>${y}</option>`).join('')}</select></div>
         <button class="${isFy() ? '' : 'primary'}" id="w-fyread">Read April–March from Tally</button>
-        ${isFy() ? `<button class="primary" id="w-g9">Build GSTR-9 working</button>${w ? '<button id="w-g9x">Download GSTR-9 / 9C (Excel)</button>' : ''}` : '<span class="small muted">Reads the whole year (12 months) from the Tally company chosen above.</span>'}
+        ${isFy() ? `<button class="primary" id="w-g9">${st.g9m ? 'Rebuild from books' : 'Prepare GSTR-9 / 9C'}</button>` : '<span class="small muted">Reads the whole year (12 months) from the Tally company chosen above. No Tally? Load the portal JSON below and prepare from that.</span>'}
+        ${st.g9m ? '<button class="link" id="w-g9reset" title="Forget the figures you entered for this client and year">Start again</button>' : ''}
       </div>
-      ${isFy() ? `<div class="cols" style="margin-top:12px">
-        <div><div class="drop" id="w-r1y-drop"><b>GSTR-1 JSON files for the year</b> (optional)<br><span class="small muted">${st.r1yFiles.length ? esc(st.r1yFiles.length + ' file(s): ' + st.r1yFiles.join(', ')) : 'Choose all 12 (or 4 quarterly) – from Download returns – to compare books with what was filed'}</span></div>
+      <div class="cols" style="margin-top:12px">
+        <div><div class="drop" id="w-g9p-drop"><b>Auto-drafted GSTR-9 JSON</b> from the portal (recommended)<br><span class="small muted">${P ? esc(`${st.g9pFile} – ${P.fields} figures${P.gstin ? ' · ' + P.gstin : ''}`) : 'GSTR-9 → Prepare offline → Download → Generate JSON. Fills 6A, 8A and tax paid (table 9) and lets you compare tables 4–5 with GSTR-1'}</span></div>
+          <input type="file" id="w-g9p" accept=".json,.zip,application/json" hidden>
+          ${P && st.g9m ? '<div class="row" style="margin-top:6px"><button id="w-g9pall">Use portal figures in every table</button></div>' : ''}</div>
+        <div><div class="drop" id="w-r1y-drop"><b>GSTR-1 JSON files for the year</b> (optional)<br><span class="small muted">${st.r1yFiles.length ? esc(st.r1yFiles.length + ' file(s): ' + st.r1yFiles.join(', ')) : 'All 12 (or 4 quarterly) – to compare books with what was filed (in the Excel)'}</span></div>
           <input type="file" id="w-r1y" accept=".json,application/json" multiple hidden>
-          <p class="small muted">GSTR-2B for 8A: load the year's 2B files in step 3 below (${st.twoBFiles.length ? st.twoBFiles.length + ' loaded' : 'none loaded'}).</p></div>
-        <div><div class="grid"><div class="f s6"><label for="w-fst">Turnover as per audited accounts (9C 5A)</label><input id="w-fst" type="text" inputmode="decimal" value="${esc(st.fsT)}" placeholder="blank = books turnover"></div>
-          <div class="f s6"><label for="w-fsi">ITC as per audited accounts (9C 12A)</label><input id="w-fsi" type="text" inputmode="decimal" value="${esc(st.fsI)}" placeholder="blank = books ITC"></div></div></div>
-      </div>` : ''}
-      ${w ? `<div class="tblwrap" style="margin-top:12px"><table class="tbl"><thead><tr><th>Table</th><th>Particulars</th><th class="num">Taxable value</th><th class="num">Tax</th></tr></thead><tbody>
-        ${[['4A', 'B2C', w.t4.b2c], ['4B', 'B2B', w.t4.b2b], ['4C', 'Exports with tax', w.t4.exp_wp], ['4D', 'SEZ with tax', w.t4.sez_wp], ['4E', 'Deemed exports', w.t4.deemed], ['4G', 'Reverse charge (inward)', w.t4.rcm], ['4I', 'Credit notes (–)', w.t4.cn], ['4N', 'Tax payable supplies', w.t4N],
-          ['5A', 'Exports without tax', w.t5.exp_wop], ['5B', 'SEZ without tax', w.t5.sez_wop], ['5D', 'Exempt / nil / non-GST', w.t5.exempt], ['5N', 'Supplies with no tax', w.t5N],
-          ['6B', 'ITC – inputs, capital goods, services (books)', w.t6.inputs], ['6C/6D', 'ITC – reverse charge', { txval: w.t6.rcmUnreg.txval + w.t6.rcmReg.txval, igst: w.t6.rcmUnreg.igst + w.t6.rcmReg.igst, cgst: w.t6.rcmUnreg.cgst + w.t6.rcmReg.cgst, sgst: w.t6.rcmUnreg.sgst + w.t6.rcmReg.sgst, cess: w.t6.rcmUnreg.cess + w.t6.rcmReg.cess }], ['6E', 'ITC – imports', w.t6.imports],
-          ['8A', 'ITC as per GSTR-2B', w.t8A], ['8D', 'Difference 8A − 8B', w.t8D]].map(([tb, l, a]) => `<tr${/N$|8D/.test(tb) ? ' style="font-weight:600"' : ''}><td>${tb}</td><td>${l}</td><td class="num">${inr0(a)}</td><td class="num">${tx(a)}</td></tr>`).join('')}
-        <tr style="font-weight:600"><td>Turnover</td><td>4N + 5N − 4G</td><td class="num">${inr(w.turnover)}</td><td></td></tr>
-        <tr><td>9C 5R</td><td>Un-reconciled turnover (audited − GSTR-9)</td><td class="num">${inr(w.c9.diff)}</td><td></td></tr>
-        <tr><td>9C 12F</td><td>Un-reconciled ITC (audited − books)</td><td class="num"></td><td class="num">${inr(w.c9.itcDiff)}</td></tr>
-        ${w.r1 ? `<tr><td colspan="4" class="small muted">Books vs GSTR-1 filed – B2B: ${inr(w.t4.b2b.txval - w.r1.b2b.txval)} · B2C: ${inr(w.t4.b2c.txval - w.r1.b2c.txval)} · credit notes: ${inr(w.t4.cn.txval + w.t5.cn.txval - w.r1.cn.txval)} difference (details in the Excel)</td></tr>` : ''}
-      </tbody></table></div>
-      <p class="small muted">The Excel has GSTR-9 (tables 4–9), Books vs GSTR-1, GSTR-9C (5, 7, 12), month-wise totals and HSN tables 17 / 18 – ready to compare with the system-computed GSTR-9 and fill in the portal or offline tool. Filing stays with you (DSC / EVC).</p>` : ''}
+          <p class="small muted">GSTR-2B for 8A without the portal JSON: load the year's 2B files in step 3 (${st.twoBFiles.length ? st.twoBFiles.length + ' loaded' : 'none loaded'}).</p></div>
+      </div>
+      ${w && w.r1 ? `<p class="small muted">Books vs GSTR-1 filed – B2B: ${inr(w.t4.b2b.txval - w.r1.b2b.txval)} · B2C: ${inr(w.t4.b2c.txval - w.r1.b2c.txval)} · credit notes: ${inr(w.t4.cn.txval + w.t5.cn.txval - w.r1.cn.txval)} difference (details in the Excel)</p>` : ''}
+      ${st.g9m ? '<div id="w-g9ed"></div><p class="small muted">The JSON is in GSTN\'s GSTR-9 format: upload it at GSTR-9 → Prepare offline → Upload (or open it in the GSTR-9 offline tool), then check the PDF draft and file with DSC / EVC. GSTR-9C is filed online after GSTR-9 – the Excel has every 9C table to enter. Pay any shortfall through DRC-03 first.</p>' : ''}
     </div></section>`;
   }
 
@@ -322,10 +315,43 @@
     for (const f of files) { try { out.push({ name: f.name, json: JSON.parse(await f.text()) }); } catch (e) { App.toast(`${f.name} is not valid JSON`); } }
     return out;
   }
+  const g9Key = () => `gstf_g9:${((client() || {}).gstin || st.company || 'x').toUpperCase()}:${st.fy}`;
+  async function g9Model(books) {
+    const saved = (await chrome.storage.local.get(g9Key()))[g9Key()];
+    st.g9books = books; st.g9m = A.newModel(books, saved);
+    if (st.g9portal) A.applyPortal(st.g9m, st.g9portal, books || saved ? null : '*');
+    render();
+  }
+  let g9t = 0;
+  const g9Save = () => { clearTimeout(g9t); const m = st.g9m, k = g9Key(); g9t = setTimeout(() => chrome.storage.local.set({ [k]: { F: m.F, hsn17: m.hsn17, hsn18: m.hsn18, reasons: m.reasons, notes: m.notes, at: Date.now() } }), 400); };
   function buildG9() {
     const c = client();
-    st.g9 = W.gstr9(st.docs, { gstin: (c && c.gstin) || '', fy: st.fy, r1: st.r1y, twoB: st.twoB, fsTurnover: st.fsT, fsItc: st.fsI });
-    render();
+    st.g9 = W.gstr9(st.docs, { gstin: (c && c.gstin) || '', fy: st.fy, r1: st.r1y, twoB: st.twoB });
+    g9Model(A.fromBooks(st.g9));
+  }
+  function g9Editor() {
+    const el = $('#w-g9ed'); if (!el || !st.g9m) return;
+    const c = client();
+    const ctx = { m: st.g9m, books: st.g9books, portal: st.g9portal, gstin: (c && c.gstin) || '', fy: st.fy, open: st.g9open,
+      get tab() { return st.g9tab; }, set tab(v) { st.g9tab = v; },
+      onChange: (full) => { g9Save(); if (full) A.render(el, ctx); },
+      onAction: (a) => {
+        const name = (c ? G.displayName(c) : st.company || 'client').replace(/[\\/:*?"<>|]+/g, ' ').trim();
+        if (a === 'json') { const j = A.toJson(st.g9m, { gstin: ctx.gstin, fy: st.fy }); downloadJson(`GSTR9_${ctx.gstin}_${j.fp}.json`, j); App.toast('GSTR-9 JSON downloaded – upload it at GSTR-9 → Prepare offline → Upload'); }
+        if (a === 'xlsx') { const extra = st.g9 ? W.gstr9Sheets(st.g9).filter(s => ['Books vs GSTR-1', 'Month-wise'].includes(s.name)) : [];
+          XLSXW.save(`GSTR9_9C_${name}_FY${st.fy}.xlsx`, [...A.sheets(st.g9m, { gstin: ctx.gstin, fy: st.fy, name, books: st.g9books, portal: st.g9portal }), ...extra]); }
+      } };
+    A.render(el, ctx); A.wire(el, ctx);
+  }
+  async function loadG9Portal(files) {
+    const got = await readJsonFiles(files.slice(0, 1)); if (!got.length) return;
+    let p; try { p = A.fromPortal(got[0].json); } catch (e) { App.toast(e.message, 7000); return; }
+    const c = client();
+    if (p.gstin && c && c.gstin && p.gstin.toUpperCase() !== c.gstin.toUpperCase() && !confirm(`This GSTR-9 is for ${p.gstin}, but the client is ${c.gstin}. Use it anyway?`)) return;
+    if (p.fp && /^03\d{4}$/.test(p.fp) && +p.fp.slice(2) !== +st.fy.slice(0, 4) + 1) App.toast(`Note: this JSON is for the year ending March ${p.fp.slice(2)}`, 6000);
+    st.g9portal = p; st.g9pFile = got[0].name;
+    if (st.g9m) { A.applyPortal(st.g9m, p, null); g9Save(); render(); } else g9Model(null);
+    App.toast(`Loaded ${p.fields} figures from the portal GSTR-9`);
   }
   async function load2B(files) {
     const got = await readJsonFiles(files);
@@ -371,7 +397,7 @@
       const v = e.target.value;
       if (v.startsWith('tally:')) { st.clientId = ''; st.company = v.slice(6); }
       else { st.clientId = v; const c = client(); st.company = (c && c.tally.company) || ''; }
-      st.docs = null; st.twoB = null; st.twoBFiles = []; st.r1 = null; st.r1File = ''; st.status = ''; st.error = '';
+      st.docs = null; st.twoB = null; st.twoBFiles = []; st.r1 = null; st.r1File = ''; st.status = ''; st.error = ''; st.g9 = null; st.g9m = null; st.g9books = null; st.g9portal = null; st.g9pFile = '';
       saveSettings(); render();
     });
     on('#w-company', 'input', (e) => { st.company = e.target.value; });
@@ -394,13 +420,14 @@
       render();
     });
     on('#w-g1up', 'click', uploadG1);
-    on('#w-fy', 'change', (e) => { st.fy = e.target.value; st.g9 = null; render(); });
+    on('#w-fy', 'change', (e) => { st.fy = e.target.value; st.g9 = null; st.g9m = null; st.g9books = null; st.g9portal = null; st.g9pFile = ''; render(); });
     on('#w-fyread', 'click', () => { const r = fyRange(st.fy); st.from = r.from; st.to = r.to; st.g9 = null; fetchTally(); });
-    on('#w-fst', 'change', (e) => { st.fsT = e.target.value.replace(/[^0-9.\-]/g, ''); if (st.g9) buildG9(); });
-    on('#w-fsi', 'change', (e) => { st.fsI = e.target.value.replace(/[^0-9.\-]/g, ''); if (st.g9) buildG9(); });
+    dropZone('#w-g9p-drop', '#w-g9p', loadG9Portal);
+    on('#w-g9pall', 'click', () => { if (!confirm('Replace the figures in every table with the portal’s auto-drafted GSTR-9?')) return; A.applyPortal(st.g9m, st.g9portal, '*'); g9Save(); render(); });
+    on('#w-g9reset', 'click', async () => { if (!confirm('Forget everything entered for this client and year and start again?')) return; await chrome.storage.local.remove(g9Key()); if (st.g9) buildG9(); else g9Model(null); });
+    g9Editor();
     on('#w-g9', 'click', buildG9);
-    on('#w-g9x', 'click', () => XLSXW.save(`GSTR9_9C_${(client() ? G.displayName(client()) : st.company || 'client').replace(/[\\/:*?"<>|]+/g, ' ').trim()}_FY${st.fy}.xlsx`, W.gstr9Sheets(st.g9)));
-    dropZone('#w-r1y-drop', '#w-r1y', async (files) => { const got = await readJsonFiles(files); if (!got.length) return; st.r1y = got.map(g => g.json); st.r1yFiles = got.map(g => g.name); if (st.g9) buildG9(); else render(); App.toast(`Loaded ${got.length} GSTR-1 file(s)`); });
+    dropZone('#w-r1y-drop', '#w-r1y', async (files) => { const got = await readJsonFiles(files); if (!got.length) return; st.r1y = got.map(g => g.json); st.r1yFiles = got.map(g => g.name); if (st.g9) { const c = client(); st.g9 = W.gstr9(st.docs, { gstin: (c && c.gstin) || '', fy: st.fy, r1: st.r1y, twoB: st.twoB }); } render(); App.toast(`Loaded ${got.length} GSTR-1 file(s)`); });
     on('#w-pickco', 'change', (e) => { st.company = e.target.value; const c = client(); if (c && st.company && (!c.tally.company || score(c, c.tally.company) < 0.35)) { c.tally.company = st.company; App.saveProfiles(); } st.docs = null; st.status = ''; saveSettings(); render(); });
     on('#w-relink', 'click', () => { const c = client(); if (c) { c.tally.company = st.company; App.saveProfiles(); App.toast('Linked'); render(); } });
     on('#w-raw', 'click', () => { if (!st.raw) return; const b = new Blob([JSON.stringify({ company: st.company, from: st.from, to: st.to, replies: st.raw }, null, 1)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `tally-reply-${fileBase()}.json`; a.click(); });
