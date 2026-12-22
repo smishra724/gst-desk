@@ -321,3 +321,4 @@ table.tbl { border-collapse: collapse; width: 100%; font-size: 12.5px; }
 .g9badge.warn { background: #fff4d6; border-color: #f0c36d; } .g9badge.err { background: #fde2e1; border-color: #e88; }
 .g9chk { padding-left: 18px; } .g9chk li { margin: 5px 0; } .g9chk li.err b { color: #b42318; } .g9chk li.warn b { color: #9a6700; }
 .ver-pill { display: inline-block; vertical-align: middle; margin-left: 6px; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; background: var(--bg); border: 1px solid var(--line-2); color: var(--ink-2); }
+.banner.warn { padding: 12px 14px; border-radius: 10px; background: #fff4d6; border: 1px solid #f0c36d; color: #5c4200; }

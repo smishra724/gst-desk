@@ -26,6 +26,7 @@
   async function render() {
     const root = $('#downloads');
     const clients = App.profiles.filter(p => p.status === 'registered' || p.gstin);
+    state.saveAs = !!(await chrome.storage.local.get('gstf_saveas')).gstf_saveas;
     const q = (await chrome.storage.local.get(K.queue))[K.queue];
     const log = ((await chrome.storage.local.get(K.downloads))[K.downloads] || []).slice(0, 30);
     const vs = await GSTVault.state();
@@ -33,6 +34,8 @@
 
     root.innerHTML = `
       <h2>Download returns</h2>
+      ${state.saveAs ? `<div class="banner warn" style="margin-bottom:12px"><b>Chrome is asking “Save As” for every file</b>, so the autopilot waits for you each time. Switch it off once: Chrome Settings → Downloads → turn off <b>“Ask where to save each file before downloading”</b>. Files then go straight to Downloads\\GST Desk\\&lt;client&gt;\\&lt;year&gt;.
+        <div class="row" style="margin-top:8px;gap:8px"><button class="primary" id="dl-saveas-open">Open Chrome download settings</button><button id="dl-saveas-done">Done – I switched it off</button></div></div>` : ''}
       <p class="lead">Pick clients, months and files. GST Desk opens the portal, fills each client's username and password, and waits for you to type the CAPTCHA. After you log in it downloads everything for that client, logs out and moves to the next one.</p>
       ${vs === 'locked' ? `<div class="note warn" style="margin-bottom:12px">Saved passwords are locked. <button class="link" id="dl-unlock">Unlock now</button> (tick “Remember” so it isn’t asked again) so logins fill automatically.</div>` : ''}
       <div class="cols3">
@@ -123,6 +126,8 @@
     $$('[data-month]').forEach(c => c.addEventListener('change', () => { c.checked ? state.months.add(+c.dataset.month) : state.months.delete(+c.dataset.month); count(); }));
     $$('[data-file]').forEach(c => c.addEventListener('change', () => { c.checked ? state.files.add(c.dataset.file) : state.files.delete(c.dataset.file); count(); }));
     on('#dl-start', 'click', start);
+    on('#dl-saveas-open', 'click', () => chrome.tabs.create({ url: 'chrome://settings/downloads' }));
+    on('#dl-saveas-done', 'click', async () => { await chrome.storage.local.set({ gstf_saveas: false }); state.saveAs = false; render(); });
     on('#dl-fromca', 'click', () => chrome.tabs.create({ url: 'https://smishra724.github.io/ca-desk/' }));
     on('#dl-new', 'click', () => { location.hash = '#clients-new'; location.reload(); });
     on('#dl-q', 'input', (e) => { state.q = e.target.value; const q = state.q.toLowerCase(); $$('.pick label[data-hay]').forEach(l => { l.style.display = !q || l.dataset.hay.includes(q) ? '' : 'none'; }); });
@@ -184,7 +189,7 @@
   }
 
   chrome.storage.onChanged.addListener((ch, area) => {
-    if (area === 'local' && (ch[K.queue] || ch[K.downloads]) && !$('#view-downloads').hidden) render();
+    if (area === 'local' && (ch[K.queue] || ch[K.downloads] || ch.gstf_saveas) && !$('#view-downloads').hidden) render();
   });
   document.addEventListener('gstf-view', (e) => { if (e.detail === 'downloads') render(); });
 })();

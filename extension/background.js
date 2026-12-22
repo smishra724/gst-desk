@@ -151,6 +151,13 @@ chrome.downloads.onDeterminingFilename.addListener((item, suggest) => {
     if (!ex || !isGst(item) || (ex.createdId !== undefined && ex.createdId !== item.id)) return suggest();
     const name = plannedName(ex, item.filename, item.mime);
     suggest({ filename: name, conflictAction: 'uniquify' });
+    // Chrome's "Ask where to save each file" makes every file wait for a Save As click – notice it so GST Desk can say how to switch it off
+    const id = item.id, t0 = Date.now();
+    setTimeout(async () => { try { const [d] = await chrome.downloads.search({ id }); if (!d) return;
+      const asked = !d.filename && d.state === 'in_progress';
+      if (asked) await chrome.storage.local.set({ gstf_saveas: true });
+      else if (d.filename && d.state === 'complete' && Date.now() - t0 < 8000) await chrome.storage.local.set({ gstf_saveas: false });
+    } catch {} }, 4000);
     await chrome.storage.session.remove(EXPECT);
     await markJob(ex, name, true);
   })();

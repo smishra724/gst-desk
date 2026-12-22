@@ -1,6 +1,6 @@
 {
-  "version": "3.6.3",
+  "version": "3.6.4",
   "zip": "gst-desk.zip",
-  "notes": "Download returns: periods not filed yet are skipped (no stop); if the portal bounces to the dashboard on VIEW it retries once then moves on.",
+  "notes": "Download returns: warns when Chrome asks Save As for every file, with a button to open Chrome's download settings.",
   "storeUrl": ""
 }
