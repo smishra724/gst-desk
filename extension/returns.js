@@ -341,6 +341,13 @@
       if (j2 && j2.status === 'running') { j2.status = 'failed'; j2.note = j2.note || 'finished without a file'; await saveQueue(q2); }
       return tick2();
     }
+    // the portal threw us back to the main dashboard in the middle of a file (it does this for some nil returns): try once more, then move on
+    if (idx > 2 && /services\.gst\.gov\.in\/services\/auth\/dashboard/i.test(location.href)) {
+      const q2 = await loadQueue(); const j2 = q2.items[q2.cur.item].jobs.find(x => x.id === job.id);
+      j2.bounces = (j2.bounces || 0) + 1;
+      if (j2.bounces >= 2) { j2.status = 'failed'; j2.note = 'The portal went back to the dashboard on VIEW (nil return?) – open it once by hand'; await saveQueue(q2); return tick2(); }
+      j2.step = 0; await saveQueue(q2); location.href = DASH; return;
+    }
     const s = recipe[idx];
     banner(q, { msg: s.name || (s.do === 'period' ? `Selecting ${job.period}` : s.do === 'dashboard' ? 'Opening returns dashboard' : s.do), err: '' });
 
@@ -354,6 +361,16 @@
       const err = await pickPeriod(job.period);
       if (err) return fail(job, err);
       await advance(); return tick2();
+    }
+    // the return isn't filed for this period (the tile offers PREPARE ONLINE / shows a due date): nothing to download – skip it, don't stop
+    if (s.tile && (s.do === 'click' || s.do === 'download')) {
+      const tile = await waitFor(() => tileFor(s.tile), 8000), tt = tile ? norm(tile.textContent) : '';
+      if (tile && /prepare online|prepare offline|due date/i.test(tt) && !/\bfiled\b|view/i.test(tt.replace(/not\s+filed/i, ''))) {
+        const q2 = await loadQueue(); const j2 = q2.items[q2.cur.item].jobs.find(x => x.id === job.id);
+        j2.status = 'skipped'; j2.note = 'Not filed yet for this period'; await saveQueue(q2);
+        banner(q2, { err: `${FILE_LABEL[job.file]} ${job.period}: not filed yet – skipped.` }); await sleep(1500); bannerState.err = '';
+        return tick2();
+      }
     }
     if (s.do === 'click') {
       const el = await waitFor(() => findTarget(s, job.file, idx), s.optional ? 6000 : 12000);

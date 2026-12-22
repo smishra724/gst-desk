@@ -5,7 +5,7 @@
   "launcher.vbs",
   "icon.ico"
  ],
- "extensionVersion": "3.6.2",
+ "extensionVersion": "3.6.3",
  "extensionBase": "https://smishra724.github.io/gst-desk/extension/",
  "extensionFiles": [
   "README.txt",
@@ -45,5 +45,5 @@
   "work.js",
   "xlsx.js"
  ],
- "notes": "Version number shown next to the GST Desk name."
+ "notes": "Download returns: periods not filed yet are skipped (no stop); if the portal bounces to the dashboard on VIEW it retries once then moves on."
 }
